@@ -1,0 +1,92 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory System - Login</title>
+    <link rel="stylesheet" href="login.css">
+</head>
+<body>
+
+    <div class="login-container">
+        <h1>Inventory System</h1>
+        <p class="subtitle">Welcome! Please login to continue.</p>
+
+        <form id="loginForm">
+            <label for="username">Username</label>
+            <input type="text" id="username"
+                placeholder="Enter username" required>
+
+            <label for="password">Password</label>
+            <input type="password" id="password"
+                placeholder="Enter password" required>
+
+            <label for="role">Select Role</label>
+            <select id="role" required>
+                <option value="">Select your role</option>
+                <option value="admin">Administrator</option>
+                <option value="customer">Customer</option>
+            </select>
+
+            <div class="button-group">
+                <button type="reset" class="clear-btn">Clear</button>
+                <button type="submit" class="login-btn">Login</button>
+            </div>
+        </form>
+
+        <p id="loginMessage"></p>
+
+        <p class="signup-text">
+            New customer? <a href="signup.html">Sign Up</a>
+        </p>
+    </div>
+
+    <script>
+        document.getElementById("loginForm").addEventListener("submit",
+            async function(event) {
+
+            event.preventDefault();
+
+            const username = document.getElementById("username").value.trim();
+            const password = document.getElementById("password").value;
+            const role = document.getElementById("role").value;
+            const message = document.getElementById("loginMessage");
+
+            try {
+                const response = await fetch("/api/auth/login", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        username,
+                        password,
+                        role
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    message.textContent = data.message;
+                    return;
+                }
+
+                message.textContent = "Login successful!";
+
+                if (data.user.role === "admin") {
+                    window.location.href = "index.html";
+                } else {
+                    window.location.href = "shop.html";
+                }
+
+            } catch (error) {
+                message.textContent = "Unable to connect to server.";
+                console.error(error);
+            }
+        });
+    </script>
+
+</body>
+</html>

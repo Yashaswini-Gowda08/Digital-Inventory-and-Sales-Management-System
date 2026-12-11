@@ -436,10 +436,25 @@ tr:hover {
 }
 /* Smaller doughnut graph */
 .doughnut-card {
+    width: 100%;
     max-width: 450px;
+    height: 350px;
     margin: 20px auto;
+    position: relative;
 }
 
 .doughnut-card canvas {
-    max-width: 100%;
+    width: 100% !important;
+    height: 100% !important;
+}
+/* Sales Bar Graph */
+#salesChart {
+    width: 100% !important;
+    height: 320px !important;
+    display: block;
+}
+
+.card:has(#salesChart) {
+    max-width: 850px;
+    margin: 20px auto;
 }

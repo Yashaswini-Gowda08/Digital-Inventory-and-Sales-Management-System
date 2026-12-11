@@ -21,59 +21,60 @@
     </div>
 
     <div class="main">
+
         <h1>Sales Management</h1>
         <p>Record and manage customer purchases.</p>
 
         <div class="product-form">
+
             <h2>Record New Sale</h2>
 
             <form id="salesForm">
 
                 <label>Customer Name</label><br>
+
                 <select id="customer" required>
                     <option value="">Loading Customers...</option>
                 </select>
 
                 <br><br>
 
-                <label>Product Name</label><br>
-                <select id="product" required>
-                    <option value="">Loading Products...</option>
-                </select>
+                <h3>Products</h3>
+
+                <div id="productRows"></div>
+
+                <button type="button" id="addProductButton">
+                    + Add Another Product
+                </button>
 
                 <br><br>
 
-                <label>Quantity</label><br>
-                <input type="number" id="quantity"
-                    min="1" placeholder="Quantity" required>
+                <label>Grand Total (₹)</label><br>
 
-                <br><br>
-
-                <label>Price per Item (₹)</label><br>
-                <input type="number" id="price"
-                    min="0.01" step="0.01"
-                    placeholder="Automatic Price" readonly required>
-
-                <br><br>
-
-                <label>Total Amount</label><br>
-                <input type="text" id="total"
-                    placeholder="₹0.00" readonly>
+                <input
+                    type="text"
+                    id="grandTotal"
+                    value="₹0.00"
+                    readonly
+                >
 
                 <br><br>
 
                 <button type="submit">Record Sale</button>
 
             </form>
+
         </div>
 
         <h2 class="section-title">Sales History</h2>
 
         <div class="table-container">
+
             <table>
                 <thead>
                     <tr>
                         <th>Sale ID</th>
+                        <th>Transaction ID</th>
                         <th>Customer</th>
                         <th>Product</th>
                         <th>Quantity</th>
@@ -84,25 +85,52 @@
 
                 <tbody id="salesTable"></tbody>
             </table>
+
         </div>
+
     </div>
 
     <script src="script.js"></script>
 
     <script>
-        const productDropdown = document.getElementById("product");
         const customerDropdown = document.getElementById("customer");
+        const productRows = document.getElementById("productRows");
+        const addProductButton = document.getElementById("addProductButton");
         const salesForm = document.getElementById("salesForm");
-        const quantityInput = document.getElementById("quantity");
-        const priceInput = document.getElementById("price");
-        const totalInput = document.getElementById("total");
+        const grandTotalInput = document.getElementById("grandTotal");
         const salesTable = document.getElementById("salesTable");
 
-        // Store database records for this page
         let salesPageProducts = [];
-        let salesPageCustomers = [];
 
-        // LOAD PRODUCTS FROM MYSQL
+        // Load customers
+        async function loadCustomersForSales() {
+            try {
+                const response = await fetch("/api/customers");
+
+                if (!response.ok) {
+                    throw new Error("Could not fetch customers");
+                }
+
+                const customers = await response.json();
+
+                customerDropdown.innerHTML =
+                    '<option value="">Select Customer</option>';
+
+                customers.forEach(customer => {
+                    const option = document.createElement("option");
+                    option.value = customer.name;
+                    option.textContent = customer.name;
+                    customerDropdown.appendChild(option);
+                });
+
+            } catch (error) {
+                console.error(error);
+                customerDropdown.innerHTML =
+                    '<option value="">Failed to load customers</option>';
+            }
+        }
+
+        // Load products
         async function loadProductsForSales() {
             try {
                 const response = await fetch("/api/products");
@@ -113,73 +141,192 @@
 
                 salesPageProducts = await response.json();
 
-                productDropdown.innerHTML =
-                    '<option value="">Select Product</option>';
-
-                salesPageProducts.forEach(item => {
-                    const option = document.createElement("option");
-
-                    option.value = item.name;
-
-                    option.textContent =
-                        item.name + " (Stock: " + item.quantity + ")";
-
-                    if (Number(item.quantity) <= 0) {
-                        option.disabled = true;
-                        option.textContent += " - Out of Stock";
-                    }
-
-                    productDropdown.appendChild(option);
-                });
-
-            } catch (error) {
-                console.error("Product loading error:", error);
-
-                productDropdown.innerHTML =
-                    '<option value="">Failed to load products</option>';
-            }
-        }
-
-        // LOAD CUSTOMERS FROM MYSQL
-        async function loadCustomersForSales() {
-            try {
-                const response = await fetch("/api/customers");
-
-                if (!response.ok) {
-                    throw new Error("Could not fetch customers");
+                if (salesPageProducts.length === 0) {
+                    alert("Please add products before recording a sale.");
                 }
 
-                salesPageCustomers = await response.json();
-
-                customerDropdown.innerHTML =
-                    '<option value="">Select Customer</option>';
-
-                salesPageCustomers.forEach(item => {
-                    const option = document.createElement("option");
-
-                    option.value = item.name;
-                    option.textContent = item.name;
-
-                    customerDropdown.appendChild(option);
-                });
-
             } catch (error) {
-                console.error("Customer loading error:", error);
-
-                customerDropdown.innerHTML =
-                    '<option value="">Failed to load customers</option>';
+                console.error(error);
+                alert("Could not load products.");
             }
         }
 
-        // DISPLAY SALES HISTORY
+        // Add a product row
+        function addProductRow() {
+
+            const row = document.createElement("div");
+
+            row.className = "sale-product-row";
+
+            row.style.marginBottom = "20px";
+            row.style.padding = "12px";
+            row.style.border = "1px solid #ccc";
+            row.style.borderRadius = "8px";
+
+            row.innerHTML = `
+                <label>Product Name</label><br>
+
+                <select class="sale-product" required>
+                    <option value="">Select Product</option>
+                </select>
+
+                <br><br>
+
+                <label>Quantity</label><br>
+
+                <input
+                    type="number"
+                    class="sale-quantity"
+                    min="1"
+                    placeholder="Quantity"
+                    required
+                >
+
+                <br><br>
+
+                <label>Price per Item (₹)</label><br>
+
+                <input
+                    type="number"
+                    class="sale-price"
+                    readonly
+                >
+
+                <br><br>
+
+                <label>Product Total (₹)</label><br>
+
+                <input
+                    type="text"
+                    class="sale-total"
+                    value="₹0.00"
+                    readonly
+                >
+
+                <br><br>
+
+                <button type="button" class="remove-product">
+                    Remove Product
+                </button>
+            `;
+
+            const dropdown = row.querySelector(".sale-product");
+            const quantityInput = row.querySelector(".sale-quantity");
+            const priceInput = row.querySelector(".sale-price");
+            const totalInput = row.querySelector(".sale-total");
+            const removeButton = row.querySelector(".remove-product");
+
+            salesPageProducts.forEach(product => {
+
+                const option = document.createElement("option");
+
+                option.value = product.name;
+
+                option.textContent =
+                    product.name + " (Stock: " + product.quantity + ")";
+
+                if (Number(product.quantity) <= 0) {
+                    option.disabled = true;
+                    option.textContent += " - Out of Stock";
+                }
+
+                dropdown.appendChild(option);
+            });
+
+            // Update price when product changes
+            dropdown.addEventListener("change", () => {
+
+                const selectedProduct = salesPageProducts.find(
+                    product => product.name === dropdown.value
+                );
+
+                priceInput.value = selectedProduct
+                    ? Number(selectedProduct.price)
+                    : "";
+
+                calculateRowTotal(row);
+            });
+
+            // Update total when quantity changes
+            quantityInput.addEventListener("input", () => {
+                calculateRowTotal(row);
+            });
+
+            // Remove product row
+            removeButton.addEventListener("click", () => {
+
+                if (productRows.children.length > 1) {
+                    row.remove();
+                    calculateGrandTotal();
+                } else {
+                    alert("At least one product is required.");
+                }
+
+            });
+
+            productRows.appendChild(row);
+        }
+
+        // Calculate individual product total
+        function calculateRowTotal(row) {
+
+            const quantity = Number(
+                row.querySelector(".sale-quantity").value
+            );
+
+            const price = Number(
+                row.querySelector(".sale-price").value
+            );
+
+            const totalInput = row.querySelector(".sale-total");
+
+            if (quantity > 0 && price > 0) {
+                totalInput.value =
+                    "₹" + (quantity * price).toFixed(2);
+            } else {
+                totalInput.value = "₹0.00";
+            }
+
+            calculateGrandTotal();
+        }
+
+        // Calculate grand total
+        function calculateGrandTotal() {
+
+            let grandTotal = 0;
+
+            document.querySelectorAll(".sale-product-row").forEach(row => {
+
+                const quantity = Number(
+                    row.querySelector(".sale-quantity").value
+                );
+
+                const price = Number(
+                    row.querySelector(".sale-price").value
+                );
+
+                if (quantity > 0 && price > 0) {
+                    grandTotal += quantity * price;
+                }
+
+            });
+
+            grandTotalInput.value =
+                "₹" + grandTotal.toFixed(2);
+        }
+
+        // Display sales history
         function displaySalesPageRecords(salesRecords) {
+
             salesTable.innerHTML = "";
 
             salesRecords.forEach(sale => {
+
                 const row = salesTable.insertRow();
 
                 const values = [
                     sale.saleId,
+                    sale.transactionId ?? sale.saleId,
                     sale.customer,
                     sale.product,
                     sale.quantity,
@@ -188,15 +335,22 @@
                 ];
 
                 values.forEach(value => {
+
                     const cell = row.insertCell();
+
                     cell.textContent = value ?? "";
+
                 });
+
             });
+
         }
 
-        // LOAD SALES FROM MYSQL
+        // Load sales history
         async function loadSalesFromDatabase() {
+
             try {
+
                 const response = await fetch("/api/sales");
 
                 if (!response.ok) {
@@ -208,70 +362,84 @@
                 displaySalesPageRecords(databaseSales);
 
             } catch (error) {
+
                 console.error("Sales loading error:", error);
+
             }
+
         }
 
-        // CALCULATE TOTAL
-        function calculateSalesTotal() {
-            const quantity = Number(quantityInput.value);
-            const price = Number(priceInput.value);
-
-            totalInput.value =
-                quantity > 0 && price > 0
-                    ? "₹" + (quantity * price).toFixed(2)
-                    : "";
-        }
-
-        // AUTOMATICALLY FETCH PRICE FROM DATABASE PRODUCT
-        productDropdown.addEventListener("change", function() {
-
-            const selectedProduct = salesPageProducts.find(
-                item => item.name === productDropdown.value
-            );
-
-            priceInput.value = selectedProduct
-                ? Number(selectedProduct.price)
-                : "";
-
-            calculateSalesTotal();
+        // Add another product
+        addProductButton.addEventListener("click", () => {
+            addProductRow();
         });
 
-        quantityInput.addEventListener("input", calculateSalesTotal);
-
-        // RECORD SALE
+        // Record sale
         salesForm.addEventListener("submit", async function(event) {
+
             event.preventDefault();
 
             const customer = customerDropdown.value;
-            const product = productDropdown.value;
-            const quantity = Number(quantityInput.value);
 
-            const selectedProduct = salesPageProducts.find(
-                item => item.name === product
-            );
+            const rows = document.querySelectorAll(".sale-product-row");
 
-            if (!customer || !selectedProduct || quantity <= 0) {
-                alert("Please enter valid sale details.");
-                return;
+            const items = [];
+
+            for (const row of rows) {
+
+                const product = row.querySelector(".sale-product").value;
+
+                const quantity = Number(
+                    row.querySelector(".sale-quantity").value
+                );
+
+                const selectedProduct = salesPageProducts.find(
+                    item => item.name === product
+                );
+
+                if (
+                    !selectedProduct ||
+                    !Number.isInteger(quantity) ||
+                    quantity <= 0
+                ) {
+                    alert("Please enter valid product details.");
+                    return;
+                }
+
+                if (quantity > Number(selectedProduct.quantity)) {
+                    alert(
+                        "Insufficient stock for " + selectedProduct.name
+                    );
+                    return;
+                }
+
+                items.push({
+                    product: product,
+                    quantity: quantity
+                });
+
             }
 
-            if (quantity > Number(selectedProduct.quantity)) {
-                alert("Insufficient stock available!");
+            if (!customer || items.length === 0) {
+                alert("Please select a customer and products.");
                 return;
             }
 
             try {
+
                 const response = await fetch("/api/sales", {
+
                     method: "POST",
+
                     headers: {
                         "Content-Type": "application/json"
                     },
+
                     body: JSON.stringify({
                         customer: customer,
-                        product: product,
-                        quantity: quantity
+                        items: items
                     })
+
                 });
 
                 const result = await response.json();
@@ -282,27 +450,50 @@
                     );
                 }
 
-                alert("Sale recorded successfully!");
+                alert(
+                    "Sale recorded successfully!\n" +
+                    "Transaction ID: " + result.transactionId +
+                    "\nGrand Total: ₹" +
+                    Number(result.total).toFixed(2)
+                );
 
                 salesForm.reset();
 
-                priceInput.value = "";
-                totalInput.value = "";
+                productRows.innerHTML = "";
 
-                // Refresh products, stock and sales history
+                addProductRow();
+
                 await loadProductsForSales();
+
+                // Refresh product dropdowns with updated stock
+                productRows.innerHTML = "";
+                addProductRow();
+
                 await loadSalesFromDatabase();
 
             } catch (error) {
+
                 console.error("Sale error:", error);
+
                 alert(error.message || "Could not record sale.");
+
             }
+
         });
 
-        // LOAD ALL DATA WHEN PAGE OPENS
-        loadProductsForSales();
-        loadCustomersForSales();
-        loadSalesFromDatabase();
+        // Initial loading
+        async function initializeSalesPage() {
+
+            await loadProductsForSales();
+            await loadCustomersForSales();
+
+            addProductRow();
+
+            await loadSalesFromDatabase();
+
+        }
+
+        initializeSalesPage();
 
     </script>
 

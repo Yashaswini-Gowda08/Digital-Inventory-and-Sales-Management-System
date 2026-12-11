@@ -1,0 +1,265 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f8f5ff;
+            color: #351052;
+        }
+
+        header {
+            background: #6b3b91;
+            color: white;
+            padding: 20px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        .back-btn {
+            background: white;
+            color: #6b3b91;
+            padding: 10px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: 35px auto;
+            padding: 0 18px;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #777;
+            margin-bottom: 25px;
+        }
+
+        .order-card {
+            background: white;
+            padding: 22px;
+            margin-bottom: 20px;
+            border-radius: 14px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 14px;
+            margin-bottom: 15px;
+        }
+
+        .transaction {
+            font-weight: bold;
+            color: #6b3b91;
+        }
+
+        .product-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .order-total {
+            text-align: right;
+            font-size: 19px;
+            font-weight: bold;
+            margin-top: 18px;
+        }
+
+        .empty {
+            background: white;
+            text-align: center;
+            padding: 45px 15px;
+            border-radius: 14px;
+        }
+
+        .message {
+            text-align: center;
+            padding: 25px;
+        }
+        .logout-btn {
+    background: #351052;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+        @media(max-width: 600px) {
+            header {
+                padding: 18px;
+            }
+
+            .product-row {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<header>
+    <h2>My Shop</h2>
+
+    <div style="display:flex; gap:12px; align-items:center;">
+        <a href="/shop.html" class="back-btn">Back to Shop</a>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+</header>
+<div class="container">
+
+    <h1>My Orders</h1>
+    <p class="subtitle">View your previous purchases and order details.</p>
+
+    <div id="orders">
+        <p class="message">Loading your orders...</p>
+    </div>
+
+</div>
+
+<script>
+    async function logout() {
+    try {
+        await fetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "include"
+        });
+
+        location.href = "/login.html";
+
+    } catch (error) {
+        alert("Logout failed. Please try again.");
+    }
+}
+async function loadOrders() {
+    const container = document.getElementById("orders");
+
+    try {
+        const response = await fetch("/api/shop/orders", {
+            credentials: "include"
+        });
+
+        const orders = await response.json();
+
+        if (response.status === 401 || response.status === 403) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error(orders.message || "Unable to load orders.");
+        }
+
+        container.replaceChildren();
+
+        if (!Array.isArray(orders) || orders.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent = "You haven't placed any orders yet.";
+            container.appendChild(empty);
+            return;
+        }
+
+        // Group products by transaction ID
+        const groupedOrders = {};
+
+        orders.forEach(item => {
+            const transactionId = item.transaction_id || "Unknown";
+
+            if (!groupedOrders[transactionId]) {
+                groupedOrders[transactionId] = {
+                    date: item.sale_date,
+                    total: 0,
+                    items: []
+                };
+            }
+
+            groupedOrders[transactionId].items.push(item);
+            groupedOrders[transactionId].total += Number(item.total);
+        });
+
+        Object.entries(groupedOrders).forEach(([transactionId, order]) => {
+
+            const card = document.createElement("div");
+            card.className = "order-card";
+
+            const heading = document.createElement("div");
+            heading.className = "order-header";
+
+            const transaction = document.createElement("span");
+            transaction.className = "transaction";
+            transaction.textContent = "Transaction: " + transactionId;
+
+            const date = document.createElement("span");
+            date.textContent = "Date: " +
+                new Date(order.date).toLocaleString();
+
+            heading.append(transaction, date);
+            card.appendChild(heading);
+
+            order.items.forEach(item => {
+                const row = document.createElement("div");
+                row.className = "product-row";
+
+                const name = document.createElement("span");
+                name.textContent =
+                    item.product_name + " × " + item.quantity;
+
+                const price = document.createElement("span");
+                price.textContent =
+                    "₹" + Number(item.total).toFixed(2);
+
+                row.append(name, price);
+                card.appendChild(row);
+            });
+
+            const total = document.createElement("div");
+            total.className = "order-total";
+            total.textContent =
+                "Order Total: ₹" + order.total.toFixed(2);
+
+            card.appendChild(total);
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        container.textContent = error.message;
+    }
+}
+
+loadOrders();
+</script>
+
+</body>
+</html>

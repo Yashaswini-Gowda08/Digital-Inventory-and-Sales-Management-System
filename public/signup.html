@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Sign Up</title>
+    <link rel="stylesheet" href="signup.css">
+</head>
+<body>
+
+    <div class="signup-container">
+        <h1>Create Account</h1>
+        <p class="subtitle">Register as a customer</p>
+
+        <form id="signupForm">
+            <label for="name">Full Name</label>
+            <input type="text" id="name" placeholder="Enter your name" required>
+
+            <label for="phone">Phone Number</label>
+            <input type="tel" id="phone" placeholder="Enter phone number" required>
+
+            <label for="username">Username</label>
+            <input type="text" id="username" placeholder="Create username" required>
+
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="Create password" required>
+
+            <label for="confirmPassword">Confirm Password</label>
+            <input type="password" id="confirmPassword" placeholder="Confirm password" required>
+
+            <button type="submit">Create Account</button>
+        </form>
+        <p id="message"></p>
+
+        <p class="login-text">
+            Already registered? <a href="login.html">Login</a>
+        </p>
+    </div>
+
+<script>
+document.getElementById("signupForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const name = document.getElementById("name").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+    const confirmPassword = document.getElementById("confirmPassword").value;
+    const message = document.getElementById("message");
+
+    if (password !== confirmPassword) {
+        message.style.color = "red";
+        message.textContent = "Passwords do not match.";
+        return;
+    }
+
+    if (password.length < 8) {
+        message.style.color = "red";
+        message.textContent = "Password must contain at least 8 characters.";
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/auth/register", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name,
+                phone,
+                username,
+                password
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            message.style.color = "green";
+            message.textContent = data.message;
+
+            document.getElementById("signupForm").reset();
+
+            setTimeout(() => {
+                window.location.href = "login.html";
+            }, 2000);
+        } else {
+            message.style.color = "red";
+            message.textContent = data.message || "Registration failed.";
+        }
+
+    } catch (error) {
+        console.error("Signup error:", error);
+        message.style.color = "red";
+        message.textContent = "Unable to connect to server.";
+    }
+});
+</script>
+</body>
+</html>
+
+
+
