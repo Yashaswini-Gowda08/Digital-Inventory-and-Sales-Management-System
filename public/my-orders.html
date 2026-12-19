@@ -1,9 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>My Orders</title>
 
     <style>
@@ -14,251 +14,467 @@
         body {
             margin: 0;
             font-family: Arial, sans-serif;
-            background: #f8f5ff;
-            color: #351052;
+            background: #f7f4ff;
+            color: #30264a;
         }
 
         header {
-            background: #6b3b91;
+            background: #7026a3;
             color: white;
-            padding: 20px 6%;
+            padding: 18px 35px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 12px;
+            gap: 15px;
         }
 
         header h2 {
             margin: 0;
         }
 
-        .back-btn {
-            background: white;
-            color: #6b3b91;
-            padding: 10px 18px;
-            border-radius: 8px;
-            text-decoration: none;
+        .header-buttons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        button {
+            border: none;
+            padding: 10px 17px;
+            border-radius: 7px;
+            cursor: pointer;
             font-weight: bold;
         }
 
-        .container {
-            max-width: 950px;
-            margin: 35px auto;
-            padding: 0 18px;
+        .back-button {
+            background: white;
+            color: #7026a3;
         }
 
-        h1 {
+        .logout {
+            background: #351052;
+            color: white;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+
+        .welcome {
+            margin-bottom: 25px;
+        }
+
+        .welcome h1 {
+            color: #56358c;
             margin-bottom: 8px;
         }
 
-        .subtitle {
+        .welcome p {
             color: #777;
-            margin-bottom: 25px;
         }
 
         .order-card {
             background: white;
-            padding: 22px;
-            margin-bottom: 20px;
-            border-radius: 14px;
-            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+            padding: 23px;
+            margin-bottom: 22px;
+            border-radius: 12px;
+            border: 1px solid #e4d5f3;
+            box-shadow: 0 4px 12px rgba(50, 10, 80, 0.07);
         }
 
         .order-header {
             display: flex;
             justify-content: space-between;
+            align-items: center;
             flex-wrap: wrap;
-            gap: 10px;
+            gap: 12px;
             border-bottom: 1px solid #eee;
-            padding-bottom: 14px;
+            padding-bottom: 15px;
             margin-bottom: 15px;
         }
 
-        .transaction {
-            font-weight: bold;
-            color: #6b3b91;
+        .order-header h3 {
+            color: #7026a3;
+            margin: 0;
         }
 
-        .product-row {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 12px 0;
+        .order-date {
+            color: #777;
+            font-size: 14px;
+            margin-top: 7px;
+        }
+
+        .status {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .Pending {
+            background: #fff0c2;
+            color: #8a6500;
+        }
+
+        .Accepted {
+            background: #d8f5df;
+            color: #167333;
+        }
+
+        .Rejected {
+            background: #ffe0e0;
+            color: #b32626;
+        }
+
+        .other-status {
+            background: #eee7fa;
+            color: #56358c;
+        }
+
+        .product-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        .product-table th,
+        .product-table td {
+            padding: 12px;
+            text-align: left;
             border-bottom: 1px solid #eee;
+        }
+
+        .product-table th {
+            background: #eee7fa;
+            color: #56358c;
         }
 
         .order-total {
             text-align: right;
-            font-size: 19px;
+            color: #7026a3;
+            font-size: 18px;
             font-weight: bold;
             margin-top: 18px;
         }
 
-        .empty {
-            background: white;
-            text-align: center;
-            padding: 45px 15px;
-            border-radius: 14px;
+        .rejection-box {
+            background: #fff0f0;
+            border-left: 4px solid #d94343;
+            padding: 13px;
+            margin-top: 18px;
+            border-radius: 6px;
+            color: #a52828;
         }
 
-        .message {
-            text-align: center;
-            padding: 25px;
+        .accepted-message {
+            background: #e9f8ed;
+            padding: 13px;
+            margin-top: 18px;
+            border-radius: 6px;
+            color: #167333;
         }
-        .logout-btn {
-    background: #351052;
-    color: white;
-    border: none;
-    padding: 10px 18px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: bold;
-}
+
+        .empty {
+            text-align: center;
+            background: white;
+            padding: 35px;
+            border-radius: 12px;
+            color: #777;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #777;
+        }
 
         @media(max-width: 600px) {
             header {
-                padding: 18px;
+                padding: 15px;
             }
 
-            .product-row {
-                font-size: 14px;
+            .container {
+                padding: 12px;
+            }
+
+            .product-table {
+                min-width: 500px;
+            }
+
+            .table-container {
+                overflow-x: auto;
             }
         }
     </style>
 </head>
 
 <body>
-<header>
-    <h2>My Shop</h2>
 
-    <div style="display:flex; gap:12px; align-items:center;">
-        <a href="/shop.html" class="back-btn">Back to Shop</a>
-        <button class="logout-btn" onclick="logout()">Logout</button>
+<header>
+
+    <h2>Inventory Shop</h2>
+
+    <div class="header-buttons">
+
+        <button class="back-button" onclick="goToShop()">
+            Back to Shop
+        </button>
+
+        <button class="logout" onclick="logout()">
+            Logout
+        </button>
+
     </div>
+
 </header>
+
 <div class="container">
 
-    <h1>My Orders</h1>
-    <p class="subtitle">View your previous purchases and order details.</p>
+    <div class="welcome">
 
-    <div id="orders">
-        <p class="message">Loading your orders...</p>
+        <h1>My Orders</h1>
+
+        <p>
+            View your submitted orders and check their approval status.
+        </p>
+
+    </div>
+
+    <div id="ordersContainer">
+
+        <div class="loading">
+            Loading your orders...
+        </div>
+
     </div>
 
 </div>
 
 <script>
-    async function logout() {
-    try {
-        await fetch("/api/auth/logout", {
-            method: "POST",
-            credentials: "include"
-        });
 
-        location.href = "/login.html";
+    async function loadOrders() {
 
-    } catch (error) {
-        alert("Logout failed. Please try again.");
-    }
-}
-async function loadOrders() {
-    const container = document.getElementById("orders");
+        const container = document.getElementById("ordersContainer");
 
-    try {
-        const response = await fetch("/api/shop/orders", {
-            credentials: "include"
-        });
+        try {
 
-        const orders = await response.json();
+            const response = await fetch("/api/shop/orders");
 
-        if (response.status === 401 || response.status === 403) {
-            window.location.href = "/login.html";
-            return;
-        }
-
-        if (!response.ok) {
-            throw new Error(orders.message || "Unable to load orders.");
-        }
-
-        container.replaceChildren();
-
-        if (!Array.isArray(orders) || orders.length === 0) {
-            const empty = document.createElement("div");
-            empty.className = "empty";
-            empty.textContent = "You haven't placed any orders yet.";
-            container.appendChild(empty);
-            return;
-        }
-
-        // Group products by transaction ID
-        const groupedOrders = {};
-
-        orders.forEach(item => {
-            const transactionId = item.transaction_id || "Unknown";
-
-            if (!groupedOrders[transactionId]) {
-                groupedOrders[transactionId] = {
-                    date: item.sale_date,
-                    total: 0,
-                    items: []
-                };
+            if (response.status === 401 || response.status === 403) {
+                window.location.href = "/login.html";
+                return;
             }
 
-            groupedOrders[transactionId].items.push(item);
-            groupedOrders[transactionId].total += Number(item.total);
-        });
+            if (!response.ok) {
+                throw new Error("Unable to load your orders.");
+            }
 
-        Object.entries(groupedOrders).forEach(([transactionId, order]) => {
+            const orders = await response.json();
 
-            const card = document.createElement("div");
-            card.className = "order-card";
+            displayOrders(orders);
 
-            const heading = document.createElement("div");
-            heading.className = "order-header";
+        } catch (error) {
 
-            const transaction = document.createElement("span");
-            transaction.className = "transaction";
-            transaction.textContent = "Transaction: " + transactionId;
+            console.error(error);
 
-            const date = document.createElement("span");
-            date.textContent = "Date: " +
-                new Date(order.date).toLocaleString();
+            container.innerHTML = `
+                <div class="empty">
+                    ${escapeHTML(error.message)}
+                </div>
+            `;
 
-            heading.append(transaction, date);
-            card.appendChild(heading);
+        }
 
-            order.items.forEach(item => {
-                const row = document.createElement("div");
-                row.className = "product-row";
+    }
 
-                const name = document.createElement("span");
-                name.textContent =
-                    item.product_name + " × " + item.quantity;
 
-                const price = document.createElement("span");
-                price.textContent =
-                    "₹" + Number(item.total).toFixed(2);
+    function displayOrders(orders) {
 
-                row.append(name, price);
-                card.appendChild(row);
+        const container = document.getElementById("ordersContainer");
+
+        if (!orders || orders.length === 0) {
+
+            container.innerHTML = `
+                <div class="empty">
+                    <h3>No Orders Yet</h3>
+                    <p>Your submitted orders will appear here.</p>
+                    <button class="back-button" onclick="goToShop()">
+                        Browse Products
+                    </button>
+                </div>
+            `;
+
+            return;
+        }
+
+        container.innerHTML = orders.map(order => {
+
+            const status = order.status || "Pending";
+
+            const statusClass = [
+                "Pending",
+                "Accepted",
+                "Rejected"
+            ].includes(status) ? status : "other-status";
+
+            const items = (order.items || []).map(item => `
+                <tr>
+                    <td>${escapeHTML(item.product_name)}</td>
+
+                    <td>${Number(item.quantity)}</td>
+
+                    <td>₹${Number(item.unit_price).toFixed(2)}</td>
+
+                    <td>₹${Number(item.line_total).toFixed(2)}</td>
+                </tr>
+            `).join("");
+
+            let decisionMessage = "";
+
+            if (status === "Rejected") {
+
+                decisionMessage = `
+                    <div class="rejection-box">
+                        <strong>Order Rejected</strong>
+                        <p>
+                            Reason:
+                            ${escapeHTML(order.rejection_reason || "No reason provided")}
+                        </p>
+                    </div>
+                `;
+
+            } else if (status === "Accepted") {
+
+                decisionMessage = `
+                    <div class="accepted-message">
+                        <strong>Your order has been accepted by the admin.</strong>
+                    </div>
+                `;
+
+            } else if (status === "Pending") {
+
+                decisionMessage = `
+                    <div class="accepted-message"
+                         style="background:#fff8e5;color:#8a6500;">
+                        Your order is waiting for admin approval.
+                    </div>
+                `;
+
+            }
+
+            return `
+                <div class="order-card">
+
+                    <div class="order-header">
+
+                        <div>
+                            <h3>Order #${Number(order.order_id)}</h3>
+
+                            <div class="order-date">
+                                ${formatDate(order.created_at)}
+                            </div>
+                        </div>
+
+                        <span class="status ${statusClass}">
+                            ${escapeHTML(status)}
+                        </span>
+
+                    </div>
+
+                    <div class="table-container">
+
+                        <table class="product-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Quantity</th>
+                                    <th>Unit Price</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                ${items || `
+                                    <tr>
+                                        <td colspan="4">No products found.</td>
+                                    </tr>
+                                `}
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div class="order-total">
+                        Order Total: ₹${Number(order.total_amount || 0).toFixed(2)}
+                    </div>
+
+                    ${decisionMessage}
+
+                </div>
+            `;
+
+        }).join("");
+
+    }
+
+
+    function formatDate(date) {
+
+        if (!date) return "-";
+
+        return new Date(date).toLocaleString("en-IN");
+
+    }
+
+
+    function escapeHTML(value) {
+
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[character]);
+
+    }
+
+
+    function goToShop() {
+
+        window.location.href = "/shop.html";
+
+    }
+
+
+    async function logout() {
+
+        try {
+
+            await fetch("/api/auth/logout", {
+                method: "POST"
             });
 
-            const total = document.createElement("div");
-            total.className = "order-total";
-            total.textContent =
-                "Order Total: ₹" + order.total.toFixed(2);
+            window.location.href = "/login.html";
 
-            card.appendChild(total);
-            container.appendChild(card);
-        });
+        } catch (error) {
 
-    } catch (error) {
-        container.textContent = error.message;
+            console.error(error);
+
+            window.location.href = "/login.html";
+
+        }
+
     }
-}
 
-loadOrders();
+
+    loadOrders();
+
 </script>
 
 </body>

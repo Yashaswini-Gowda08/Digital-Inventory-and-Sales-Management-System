@@ -1,4 +1,3 @@
-
 const express = require("express");
 const cors = require("cors");
 const nodemailer = require("nodemailer");
@@ -19,7 +18,6 @@ app.use(cors({
     credentials: true
 }));
 
-// Allows product images encoded as Base64.
 app.use(express.json({ limit: "10mb" }));
 
 app.use(session({
@@ -44,7 +42,6 @@ function requireAuth(req, res, next) {
             message: "Please login first."
         });
     }
-
     next();
 }
 
@@ -54,7 +51,6 @@ function requireAdmin(req, res, next) {
             message: "Admin access only."
         });
     }
-
     next();
 }
 
@@ -64,7 +60,6 @@ function requireCustomer(req, res, next) {
             message: "Customer access only."
         });
     }
-
     next();
 }
 
@@ -140,9 +135,7 @@ app.post("/api/auth/register", async (req, res) => {
         });
 
     } catch (error) {
-        if (connection) {
-            await connection.rollback();
-        }
+        if (connection) await connection.rollback();
 
         console.error("Registration error:", error);
 
@@ -206,7 +199,6 @@ app.post("/api/auth/login", async (req, res) => {
         req.session.regenerate(error => {
             if (error) {
                 console.error("Session error:", error);
-
                 return res.status(500).json({
                     message: "Login failed."
                 });
@@ -222,7 +214,6 @@ app.post("/api/auth/login", async (req, res) => {
             req.session.save(saveError => {
                 if (saveError) {
                     console.error("Session save error:", saveError);
-
                     return res.status(500).json({
                         message: "Could not save login session."
                     });
@@ -237,7 +228,6 @@ app.post("/api/auth/login", async (req, res) => {
 
     } catch (error) {
         console.error("Login error:", error);
-
         res.status(500).json({
             message: "Login failed."
         });
@@ -245,13 +235,12 @@ app.post("/api/auth/login", async (req, res) => {
 });
 
 // ==========================================
-// LOGOUT - ADMIN AND CUSTOMER
+// LOGOUT
 // ==========================================
 
 app.post("/api/auth/logout", (req, res) => {
     if (!req.session) {
         res.clearCookie("connect.sid");
-
         return res.json({
             message: "Logged out successfully."
         });
@@ -260,7 +249,6 @@ app.post("/api/auth/logout", (req, res) => {
     req.session.destroy(error => {
         if (error) {
             console.error("Logout error:", error);
-
             return res.status(500).json({
                 message: "Logout failed."
             });
@@ -367,14 +355,11 @@ app.get("/api/test", (req, res) => {
 app.get("/api/db-test", async (req, res) => {
     try {
         await db.query("SELECT 1");
-
         res.json({
             message: "MySQL connected successfully!"
         });
-
     } catch (error) {
         console.error(error);
-
         res.status(500).json({
             message: "MySQL connection failed."
         });
@@ -395,13 +380,11 @@ app.get("/api/products", requireAdmin, async (req, res) => {
 
     } catch (error) {
         console.error("Fetch products error:", error);
-
         res.status(500).json({
             message: "Failed to fetch products."
         });
     }
 });
-
 // ADD PRODUCT
 app.post("/api/products", requireAdmin, async (req, res) => {
     try {
@@ -526,7 +509,6 @@ app.put("/api/products/:id", requireAdmin, async (req, res) => {
 
         const oldProduct = oldProducts[0];
 
-        // If no new image is supplied, preserve the existing image.
         const newImage =
             image_url !== undefined
                 ? image_url
@@ -627,7 +609,7 @@ app.delete("/api/products/:id", requireAdmin, async (req, res) => {
         console.error("Delete product error:", error);
 
         res.status(500).json({
-            message: "Failed to delete product."
+            message: "Failed to delete product. It may be used in existing orders."
         });
     }
 });
@@ -645,7 +627,7 @@ app.get("/api/customers", requireAdmin, async (req, res) => {
         res.json(rows);
 
     } catch (error) {
-        console.error(error);
+        console.error("Fetch customers error:", error);
 
         res.status(500).json({
             message: "Failed to fetch customers."
@@ -655,22 +637,23 @@ app.get("/api/customers", requireAdmin, async (req, res) => {
 
 app.post("/api/customers", requireAdmin, async (req, res) => {
     try {
-        const { name, phone } = req.body;
-        const cleanPhone = String(phone || "").trim();
+        const { name, phone, email, address } = req.body;
 
-        if (
-            typeof name !== "string" ||
-            !name.trim() ||
-            !/^\d{10}$/.test(cleanPhone)
-        ) {
+        if (!name || !String(name).trim()) {
             return res.status(400).json({
-                message: "Enter a valid name and 10-digit phone number."
+                message: "Customer name is required."
             });
         }
 
         const [result] = await db.query(
-            "INSERT INTO customers (name, phone) VALUES (?, ?)",
-            [name.trim(), cleanPhone]
+            `INSERT INTO customers (name, phone, email, address)
+             VALUES (?, ?, ?, ?)`,
+            [
+                String(name).trim(),
+                phone || null,
+                email || null,
+                address || null
+            ]
         );
 
         res.status(201).json({
@@ -679,7 +662,7 @@ app.post("/api/customers", requireAdmin, async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
+        console.error("Add customer error:", error);
 
         res.status(500).json({
             message: "Failed to add customer."
@@ -690,24 +673,25 @@ app.post("/api/customers", requireAdmin, async (req, res) => {
 app.put("/api/customers/:id", requireAdmin, async (req, res) => {
     try {
         const id = Number(req.params.id);
-        const { name, phone } = req.body;
-        const cleanPhone = String(phone || "").trim();
+        const { name, phone, email, address } = req.body;
 
-        if (
-            !Number.isInteger(id) ||
-            id <= 0 ||
-            typeof name !== "string" ||
-            !name.trim() ||
-            !/^\d{10}$/.test(cleanPhone)
-        ) {
+        if (!Number.isInteger(id) || id <= 0 || !name || !String(name).trim()) {
             return res.status(400).json({
                 message: "Enter valid customer details."
             });
         }
 
         const [result] = await db.query(
-            "UPDATE customers SET name = ?, phone = ? WHERE id = ?",
-            [name.trim(), cleanPhone, id]
+            `UPDATE customers
+             SET name = ?, phone = ?, email = ?, address = ?
+             WHERE id = ?`,
+            [
+                String(name).trim(),
+                phone || null,
+                email || null,
+                address || null,
+                id
+            ]
         );
 
         if (result.affectedRows === 0) {
@@ -721,7 +705,7 @@ app.put("/api/customers/:id", requireAdmin, async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
+        console.error("Update customer error:", error);
 
         res.status(500).json({
             message: "Failed to update customer."
@@ -755,14 +739,13 @@ app.delete("/api/customers/:id", requireAdmin, async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
+        console.error("Delete customer error:", error);
 
         res.status(500).json({
-            message: "Failed to delete customer."
+            message: "Failed to delete customer. The customer may have existing orders."
         });
     }
 });
-
 // ==========================================
 // ADMIN SALES
 // ==========================================
@@ -980,7 +963,7 @@ app.post("/api/sales", requireAdmin, async (req, res) => {
 });
 
 // ==========================================
-// ADMIN NOTIFICATIONS
+// ADMIN STOCK NOTIFICATIONS
 // ==========================================
 
 app.get("/api/notifications", requireAdmin, async (req, res) => {
@@ -1069,118 +1052,6 @@ app.delete("/api/notifications/:id", requireAdmin, async (req, res) => {
         });
     }
 });
-
-// ==========================================
-// SHARED SALE RECORDING FUNCTION FOR BUYER
-// ==========================================
-
-async function recordSale(connection, customerName, items) {
-    const productTotals = new Map();
-    const saleItems = [];
-
-    for (const item of items) {
-        const productId = Number(item.product_id);
-        const quantity = Number(item.quantity);
-
-        if (
-            !Number.isInteger(productId) ||
-            productId <= 0 ||
-            !Number.isInteger(quantity) ||
-            quantity <= 0
-        ) {
-            const error = new Error("Invalid product or quantity.");
-            error.statusCode = 400;
-            throw error;
-        }
-
-        const [products] = await connection.query(
-            `SELECT id, name, quantity, price, min_stock
-             FROM products
-             WHERE id = ?
-             FOR UPDATE`,
-            [productId]
-        );
-
-        if (products.length === 0) {
-            const error = new Error("Product not found.");
-            error.statusCode = 404;
-            throw error;
-        }
-
-        const product = products[0];
-
-        saleItems.push({ product, quantity });
-
-        const existing = productTotals.get(product.id);
-
-        if (existing) {
-            existing.quantity += quantity;
-        } else {
-            productTotals.set(product.id, {
-                product,
-                quantity
-            });
-        }
-    }
-
-    for (const entry of productTotals.values()) {
-        if (entry.quantity > Number(entry.product.quantity)) {
-            const error = new Error(
-                "Insufficient stock for " + entry.product.name
-            );
-            error.statusCode = 400;
-            throw error;
-        }
-    }
-
-    let transactionId = null;
-    let grandTotal = 0;
-
-    for (const item of saleItems) {
-        const price = Number(item.product.price);
-        const total = Number((price * item.quantity).toFixed(2));
-
-        grandTotal += total;
-
-        const [result] = await connection.query(
-            `INSERT INTO sales
-             (customer_name, product_name, quantity, price, total,
-              sale_date, transaction_id)
-             VALUES (?, ?, ?, ?, ?, CURDATE(), ?)`,
-            [
-                customerName,
-                item.product.name,
-                item.quantity,
-                price,
-                total,
-                transactionId
-            ]
-        );
-
-        if (transactionId === null) {
-            transactionId = result.insertId;
-
-            await connection.query(
-                "UPDATE sales SET transaction_id = ? WHERE id = ?",
-                [transactionId, transactionId]
-            );
-        }
-    }
-
-    for (const entry of productTotals.values()) {
-        await connection.query(
-            "UPDATE products SET quantity = quantity - ? WHERE id = ?",
-            [entry.quantity, entry.product.id]
-        );
-    }
-
-    return {
-        transactionId,
-        total: Number(grandTotal.toFixed(2)),
-        productTotals
-    };
-}
-
 // ==========================================
 // BUYER SHOP PRODUCTS
 // ==========================================
@@ -1188,14 +1059,7 @@ async function recordSale(connection, customerName, items) {
 app.get("/api/shop/products", requireCustomer, async (req, res) => {
     try {
         const [rows] = await db.query(`
-            SELECT
-                id,
-                name,
-                category,
-                quantity,
-                min_stock,
-                price,
-                image_url
+            SELECT id, name, category, quantity, min_stock, price, image_url
             FROM products
             ORDER BY id ASC
         `);
@@ -1212,7 +1076,7 @@ app.get("/api/shop/products", requireCustomer, async (req, res) => {
 });
 
 // ==========================================
-// BUYER CHECKOUT
+// BUYER SUBMITS ONE COMPLETE ORDER
 // ==========================================
 
 app.post("/api/shop/checkout", requireCustomer, async (req, res) => {
@@ -1233,78 +1097,443 @@ app.post("/api/shop/checkout", requireCustomer, async (req, res) => {
         transactionStarted = true;
 
         const customerId = req.session.user.customer_id;
+        const userId = req.session.user.id;
 
         const [customers] = await connection.query(
-            "SELECT id, name FROM customers WHERE id = ?",
+            "SELECT id FROM customers WHERE id = ? FOR UPDATE",
             [customerId]
         );
 
-        if (customers.length === 0) {
+        if (!customers.length) {
             const error = new Error("Customer account not found.");
             error.statusCode = 404;
             throw error;
         }
 
-        const customerName = customers[0].name;
+        const quantities = new Map();
 
-        const result = await recordSale(
-            connection,
-            customerName,
-            items
+        for (const item of items) {
+            const productId = Number(item.product_id);
+            const quantity = Number(item.quantity);
+
+            if (
+                !Number.isInteger(productId) ||
+                productId <= 0 ||
+                !Number.isInteger(quantity) ||
+                quantity <= 0
+            ) {
+                const error = new Error("Invalid product or quantity.");
+                error.statusCode = 400;
+                throw error;
+            }
+
+            quantities.set(
+                productId,
+                (quantities.get(productId) || 0) + quantity
+            );
+        }
+
+        const orderItems = [];
+        let totalAmount = 0;
+
+        for (const [productId, quantity] of quantities) {
+            const [products] = await connection.query(
+                `SELECT id, name, quantity, price
+                 FROM products
+                 WHERE id = ?
+                 FOR UPDATE`,
+                [productId]
+            );
+
+            if (!products.length) {
+                const error = new Error("A product no longer exists.");
+                error.statusCode = 404;
+                throw error;
+            }
+
+            const product = products[0];
+
+            if (quantity > Number(product.quantity)) {
+                const error = new Error(
+                    `Insufficient stock for ${product.name}. Available: ${product.quantity}.`
+                );
+                error.statusCode = 400;
+                throw error;
+            }
+
+            const unitPrice = Number(product.price);
+            const lineTotal = Number((unitPrice * quantity).toFixed(2));
+
+            totalAmount += lineTotal;
+
+            orderItems.push({
+                productId,
+                name: product.name,
+                quantity,
+                unitPrice,
+                lineTotal
+            });
+        }
+
+        const [orderResult] = await connection.query(
+            `INSERT INTO orders
+             (user_id, customer_id, status, total_amount)
+             VALUES (?, ?, 'Pending', ?)`,
+            [
+                userId,
+                customerId,
+                Number(totalAmount.toFixed(2))
+            ]
         );
 
-        await connection.query(
-            "UPDATE sales SET customer_id = ? WHERE transaction_id = ?",
-            [customerId, result.transactionId]
-        );
+        const orderId = orderResult.insertId;
+
+        for (const item of orderItems) {
+            await connection.query(
+                `INSERT INTO order_items
+                 (order_id, product_id, product_name, quantity,
+                  unit_price, line_total)
+                 VALUES (?, ?, ?, ?, ?, ?)`,
+                [
+                    orderId,
+                    item.productId,
+                    item.name,
+                    item.quantity,
+                    item.unitPrice,
+                    item.lineTotal
+                ]
+            );
+        }
 
         await connection.commit();
         transactionStarted = false;
 
-        // Send low-stock alerts after successful checkout.
-        for (const entry of result.productTotals.values()) {
-            const oldQuantity = Number(entry.product.quantity);
-            const newQuantity = oldQuantity - entry.quantity;
-            const minimumStock = Number(entry.product.min_stock);
-
-            if (
-                oldQuantity > minimumStock &&
-                newQuantity <= minimumStock
-            ) {
-                const product = {
-                    name: entry.product.name,
-                    quantity: newQuantity,
-                    min_stock: minimumStock
-                };
-
-                await sendLowStockEmail(product);
-                await saveLowStockNotification(product);
-            }
-        }
-
         res.status(201).json({
-            message: "Order placed successfully!",
-            transactionId: result.transactionId,
-            total: result.total
+            message: "Order request submitted successfully. Waiting for admin approval.",
+            orderId,
+            total: Number(totalAmount.toFixed(2))
         });
 
     } catch (error) {
         if (connection && transactionStarted) {
-            try {
-                await connection.rollback();
-            } catch (rollbackError) {
-                console.error("Rollback failed:", rollbackError);
-            }
+            await connection.rollback();
         }
 
-        console.error("Checkout error:", error);
+        console.error("Order submission error:", error);
 
         res.status(error.statusCode || 500).json({
-            message: error.message || "Checkout failed."
+            message: error.message || "Could not submit order."
         });
 
     } finally {
         if (connection) connection.release();
+    }
+});
+
+// ==========================================
+// ADMIN VIEW SHOP ORDER REQUESTS
+// ==========================================
+
+app.get("/api/admin/orders", requireAdmin, async (req, res) => {
+    try {
+        const [rows] = await db.query(`
+            SELECT
+                o.id AS order_id,
+                o.status,
+                o.rejection_reason,
+                o.total_amount,
+                o.created_at,
+                c.name AS shop_name,
+                oi.id AS item_id,
+                oi.product_id,
+                oi.product_name,
+                oi.quantity,
+                oi.unit_price,
+                oi.line_total
+            FROM orders o
+            JOIN customers c ON c.id = o.customer_id
+            LEFT JOIN order_items oi ON oi.order_id = o.id
+            ORDER BY o.created_at DESC, o.id DESC, oi.id ASC
+        `);
+
+        const grouped = new Map();
+
+        for (const row of rows) {
+            if (!grouped.has(row.order_id)) {
+                grouped.set(row.order_id, {
+                    id: row.order_id,
+                    shop_name: row.shop_name,
+                    status: row.status,
+                    rejection_reason: row.rejection_reason,
+                    total_amount: Number(row.total_amount),
+                    created_at: row.created_at,
+                    items: []
+                });
+            }
+
+            if (row.item_id) {
+                grouped.get(row.order_id).items.push({
+                    product_id: row.product_id,
+                    product_name: row.product_name,
+                    quantity: Number(row.quantity),
+                    unit_price: Number(row.unit_price),
+                    line_total: Number(row.line_total)
+                });
+            }
+        }
+
+        res.json(Array.from(grouped.values()));
+
+    } catch (error) {
+        console.error("Admin orders error:", error);
+
+        res.status(500).json({
+            message: "Could not load shop order requests."
+        });
+    }
+});
+
+// ==========================================
+// ADMIN ACCEPT OR REJECT ORDER
+// ==========================================
+
+app.put("/api/admin/orders/:id", requireAdmin, async (req, res) => {
+    const orderId = Number(req.params.id);
+    const action = String(req.body.action || "").toLowerCase();
+    const reason = String(req.body.reason || "").trim();
+
+    if (
+        !Number.isInteger(orderId) ||
+        orderId <= 0 ||
+        !["accept", "reject"].includes(action)
+    ) {
+        return res.status(400).json({
+            message: "Invalid order action."
+        });
+    }
+
+    if (action === "reject" && !reason) {
+        return res.status(400).json({
+            message: "Please enter a reason for rejection."
+        });
+    }
+
+    let connection;
+    let transactionStarted = false;
+    const lowStockAlerts = [];
+
+    try {
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+        transactionStarted = true;
+
+        const [orders] = await connection.query(
+            `SELECT id, customer_id, status
+             FROM orders
+             WHERE id = ?
+             FOR UPDATE`,
+            [orderId]
+        );
+
+        if (!orders.length) {
+            const error = new Error("Order not found.");
+            error.statusCode = 404;
+            throw error;
+        }
+
+        const order = orders[0];
+
+        if (order.status !== "Pending") {
+            const error = new Error("This order has already been processed.");
+            error.statusCode = 409;
+            throw error;
+        }
+
+        if (action === "reject") {
+            await connection.query(
+                `UPDATE orders
+                 SET status = 'Rejected', rejection_reason = ?
+                 WHERE id = ?`,
+                [reason, orderId]
+            );
+
+        } else {
+            const [items] = await connection.query(
+                `SELECT product_id, product_name, quantity,
+                        unit_price, line_total
+                 FROM order_items
+                 WHERE order_id = ?
+                 ORDER BY id ASC`,
+                [orderId]
+            );
+
+            if (!items.length) {
+                const error = new Error("This order has no products.");
+                error.statusCode = 400;
+                throw error;
+            }
+
+            const totals = new Map();
+
+            for (const item of items) {
+                const productId = Number(item.product_id);
+
+                totals.set(
+                    productId,
+                    (totals.get(productId) || 0) + Number(item.quantity)
+                );
+            }
+
+            const productRows = new Map();
+
+            for (const [productId, quantity] of totals) {
+                const [products] = await connection.query(
+                    `SELECT id, name, quantity, min_stock
+                     FROM products
+                     WHERE id = ?
+                     FOR UPDATE`,
+                    [productId]
+                );
+
+                if (
+                    !products.length ||
+                    Number(products[0].quantity) < quantity
+                ) {
+                    const error = new Error(
+                        `Insufficient current stock for ${products[0]?.name || "a product"}.`
+                    );
+                    error.statusCode = 400;
+                    throw error;
+                }
+
+                productRows.set(productId, products[0]);
+            }
+
+            // Reduce stock only once, when Admin accepts.
+            for (const [productId, quantity] of totals) {
+                const product = productRows.get(productId);
+                const newQuantity = Number(product.quantity) - quantity;
+
+                await connection.query(
+                    "UPDATE products SET quantity = ? WHERE id = ?",
+                    [newQuantity, productId]
+                );
+
+                const minimum = Number(product.min_stock || 0);
+
+                if (
+                    Number(product.quantity) > minimum &&
+                    newQuantity <= minimum
+                ) {
+                    lowStockAlerts.push({
+                        name: product.name,
+                        quantity: newQuantity,
+                        min_stock: minimum
+                    });
+                }
+            }
+
+            const [customerRows] = await connection.query(
+                "SELECT name FROM customers WHERE id = ?",
+                [order.customer_id]
+            );
+
+            const customerName = customerRows[0]?.name || "Shop";
+
+            let transactionId = null;
+
+            for (const item of items) {
+                const [saleResult] = await connection.query(
+                    `INSERT INTO sales
+                     (customer_name, product_name, quantity, price,
+                      total, sale_date, transaction_id, customer_id)
+                     VALUES (?, ?, ?, ?, ?, CURDATE(), ?, ?)`,
+                    [
+                        customerName,
+                        item.product_name,
+                        item.quantity,
+                        item.unit_price,
+                        item.line_total,
+                        transactionId,
+                        order.customer_id
+                    ]
+                );
+
+                if (transactionId === null) {
+                    transactionId = saleResult.insertId;
+
+                    await connection.query(
+                        "UPDATE sales SET transaction_id = ? WHERE id = ?",
+                        [transactionId, transactionId]
+                    );
+                }
+            }
+
+            await connection.query(
+                `UPDATE orders
+                 SET status = 'Accepted', rejection_reason = NULL
+                 WHERE id = ?`,
+                [orderId]
+            );
+        }
+
+        await connection.commit();
+        transactionStarted = false;
+
+        for (const product of lowStockAlerts) {
+            await sendLowStockEmail(product);
+            await saveLowStockNotification(product);
+        }
+
+        res.json({
+            message: action === "accept"
+                ? "Order accepted and stock updated."
+                : "Order rejected."
+        });
+
+    } catch (error) {
+        if (connection && transactionStarted) {
+            await connection.rollback();
+        }
+
+        console.error("Order decision error:", error);
+
+        res.status(error.statusCode || 500).json({
+            message: error.message || "Could not update order."
+        });
+
+    } finally {
+        if (connection) connection.release();
+    }
+});
+
+// ==========================================
+// REPORT: QUANTITY SUPPLIED TO EACH SHOP
+// ==========================================
+
+app.get("/api/reports/shop-quantities", requireAdmin, async (req, res) => {
+    try {
+        const [rows] = await db.query(`
+            SELECT
+                customer_name AS shop_name,
+                SUM(quantity) AS total_quantity
+            FROM sales
+            WHERE customer_id IS NOT NULL
+            GROUP BY customer_id, customer_name
+            ORDER BY total_quantity DESC
+        `);
+
+        res.json(rows.map(row => ({
+            shop_name: row.shop_name,
+            total_quantity: Number(row.total_quantity)
+        })));
+
+    } catch (error) {
+        console.error("Shop quantity report error:", error);
+
+        res.status(500).json({
+            message: "Could not load shop quantity report."
+        });
     }
 });
 
@@ -1315,23 +1544,50 @@ app.post("/api/shop/checkout", requireCustomer, async (req, res) => {
 app.get("/api/shop/orders", requireCustomer, async (req, res) => {
     try {
         const customerId = req.session.user.customer_id;
+        const userId = req.session.user.id;
 
-        const [orders] = await db.execute(
-            `SELECT
-                id,
-                transaction_id,
-                product_name,
-                quantity,
-                price,
-                total,
-                sale_date
-             FROM sales
-             WHERE customer_id = ?
-             ORDER BY sale_date DESC, id DESC`,
-            [customerId]
-        );
+        const [rows] = await db.query(`
+            SELECT
+                o.id AS order_id,
+                o.status,
+                o.rejection_reason,
+                o.total_amount,
+                o.created_at,
+                oi.product_name,
+                oi.quantity,
+                oi.unit_price,
+                oi.line_total
+            FROM orders o
+            LEFT JOIN order_items oi ON oi.order_id = o.id
+            WHERE o.customer_id = ? AND o.user_id = ?
+            ORDER BY o.created_at DESC, o.id DESC, oi.id ASC
+        `, [customerId, userId]);
 
-        res.json(orders);
+        const grouped = new Map();
+
+        for (const row of rows) {
+            if (!grouped.has(row.order_id)) {
+                grouped.set(row.order_id, {
+                    order_id: row.order_id,
+                    status: row.status,
+                    rejection_reason: row.rejection_reason,
+                    total_amount: Number(row.total_amount),
+                    created_at: row.created_at,
+                    items: []
+                });
+            }
+
+            if (row.product_name) {
+                grouped.get(row.order_id).items.push({
+                    product_name: row.product_name,
+                    quantity: Number(row.quantity),
+                    unit_price: Number(row.unit_price),
+                    line_total: Number(row.line_total)
+                });
+            }
+        }
+
+        res.json(Array.from(grouped.values()));
 
     } catch (error) {
         console.error("Order history error:", error);
@@ -1377,7 +1633,9 @@ app.get("/reports.html", requireAdmin, (req, res) => {
 app.get("/shop.html", requireCustomer, (req, res) => {
     res.sendFile(path.join(__dirname, "public", "shop.html"));
 });
-
+app.get("/my-orders.html", requireCustomer, (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "my-orders.html"));
+});
 // ==========================================
 // STATIC FILES
 // ==========================================

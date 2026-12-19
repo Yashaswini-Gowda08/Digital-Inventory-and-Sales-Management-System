@@ -3,15 +3,81 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sales Reports - Inventory System</title>
+    <title>Inventory Reports</title>
+
     <link rel="stylesheet" href="style.css">
- <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            background: #f7f4ff;
+            font-family: Arial, sans-serif;
+            color: #30264a;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #56358c;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #777;
+            margin-bottom: 25px;
+        }
+
+        .report-card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 3px 12px #e4dff0;
+        }
+
+        .report-card h2 {
+            color: #56358c;
+            margin-top: 0;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 420px;
+            margin-top: 25px;
+        }
+
+        .info {
+            color: #777;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .error {
+            color: #b32626;
+            margin-top: 15px;
+        }
+
+        @media(max-width: 800px) {
+            .main-content {
+                margin-left: 0;
+                padding: 15px;
+            }
+
+            .chart-container {
+                height: 320px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
     <div class="sidebar">
         <h2>Inventory System</h2>
+
         <a href="index.html">Dashboard</a>
         <a href="products.html">Products</a>
         <a href="customers.html">Customers</a>
@@ -20,92 +86,154 @@
         <a href="reports.html">Reports</a>
     </div>
 
-    <div class="main">
-        <h1>Sales Reports</h1>
-        <p>View sales performance and transaction details.</p>
-        <div class="report-filters">
-    <h2>Generate Sales Report</h2>
+    <div class="main-content">
 
-    <label for="reportPeriod">Select Period:</label>
-    <select id="reportPeriod">
-        <option value="week">Last 7 Days</option>
-        <option value="month">Last 1 Month</option>
-        <option value="custom">Custom Date Range</option>
-    </select>
+        <h1>Inventory Reports</h1>
 
-    <div id="customDates" style="display:none;">
-        <label for="startDate">From:</label>
-        <input type="date" id="startDate">
+        <p class="subtitle">
+            View the quantity of products supplied to each customer shop.
+        </p>
 
-        <label for="endDate">To:</label>
-        <input type="date" id="endDate">
-    </div>
+        <div class="report-card">
 
-    <button type="button" onclick="generateSalesReport()">
-        Generate Report
-    </button>
-</div>
+            <h2>Shop-wise Product Supply Report</h2>
 
-        <div class="cards">
-
-            <div class="card">
-                <h3>Total Sales</h3>
-                <h2 id="totalSales">₹0</h2>
+            <div class="chart-container">
+                <canvas id="shopChart"></canvas>
             </div>
 
-            <div class="card">
-                <h3>Total Transactions</h3>
-                <h2 id="totalTransactions">0</h2>
-            </div>
+            <p class="info">
+                This graph displays the total quantity of products supplied
+                to each shop through accepted orders.
+            </p>
 
-            <div class="card">
-                <h3>Products Sold</h3>
-                <h2 id="productsSold">0</h2>
-            </div>
+            <p id="errorMessage" class="error"></p>
 
-        </div>
-       <h2 class="section-title">Sales Analytics</h2>
-<div class="card">
-    <h3>Daily Sales - Bar Graph</h3>
-    <canvas id="salesChart"></canvas>
-</div>
-<div class="card doughnut-card">
-    <h3>Product-wise Sales - Doughnut Graph</h3>
-    <canvas id="productChart"></canvas>
-</div>
-
-
-
-<div class="card">
-    <h3>Overall Sales Summary</h3>
-    <p id="salesSummary">
-        Generate a report to view your sales summary.
-    </p>
-</div>
-
-        <h2 class="section-title">Sales History</h2>
-
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Sale ID</th>
-                        <th>Customer</th>
-                        <th>Product</th>
-                        <th>Quantity</th>
-                        <th>Total Amount</th>
-                        <th>Date</th>
-                    </tr>
-                </thead>
-
-                <tbody id="reportTable">
-                   
-                </tbody>
-            </table>
         </div>
 
     </div>
-    <script src="script.js"></script>
+
+<script>
+    let shopChart = null;
+
+    async function loadShopReport() {
+
+        const errorMessage = document.getElementById("errorMessage");
+
+        try {
+
+            const response = await fetch("/api/reports/shop-quantities");
+
+            if (!response.ok) {
+                throw new Error("Unable to load shop supply report.");
+            }
+
+            const data = await response.json();
+
+            if (!Array.isArray(data)) {
+                throw new Error("Invalid report data received.");
+            }
+
+            const labels = data.map(item =>
+                item.shop_name || "Unknown Shop"
+            );
+
+            const quantities = data.map(item =>
+                Number(item.total_quantity || 0)
+            );
+
+            const canvas = document.getElementById("shopChart");
+
+            if (shopChart) {
+                shopChart.destroy();
+            }
+
+            shopChart = new Chart(canvas, {
+
+                type: "bar",
+
+                data: {
+                    labels: labels,
+
+                    datasets: [{
+                        label: "Total Quantity Supplied",
+
+                        data: quantities,
+
+                        backgroundColor: "#C77DFF",
+
+                        borderColor: "#7B2CBF",
+
+                        borderWidth: 2,
+
+                        borderRadius: 8,
+
+                        maxBarThickness: 75
+                    }]
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    plugins: {
+
+                        legend: {
+                            display: true,
+                            position: "top"
+                        },
+
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.raw + " units supplied";
+                                }
+                            }
+                        }
+                    },
+
+                    scales: {
+
+                        y: {
+                            beginAtZero: true,
+
+                            ticks: {
+                                precision: 0
+                            },
+
+                            title: {
+                                display: true,
+                                text: "Total Quantity Supplied (Units)"
+                            }
+                        },
+
+                        x: {
+                            title: {
+                                display: true,
+                                text: "Shop Names"
+                            }
+                        }
+                    }
+                }
+            });
+
+            errorMessage.textContent = "";
+
+        } catch (error) {
+
+            console.error(error);
+
+            errorMessage.textContent = error.message;
+        }
+    }
+
+    loadShopReport();
+
+    window.addEventListener("focus", loadShopReport);
+
+</script>
 
 </body>
 </html>
